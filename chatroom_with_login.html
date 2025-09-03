@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chatroom with Login</title>
+  <style>
+    body { margin: 0; font-family: Arial, sans-serif; background: #2c2f33; color: white; }
+    #login-container { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; }
+    #login-container input { margin: 5px; padding: 10px; border-radius: 5px; border: none; }
+    #login-container button { padding: 10px; border: none; border-radius: 5px; background: #7289da; color: white; cursor: pointer; }
+    #chat-app { display: none; height: 100vh; }
+    #sidebar { width: 20%; background: #23272a; display: flex; flex-direction: column; padding: 10px; float: left; height: 100%; }
+    #main-chat { flex: 2; display: flex; flex-direction: column; height: 100%; }
+    #messages { flex: 1; padding: 10px; overflow-y: auto; background: #36393f; border-radius: 8px; margin: 10px; }
+    #chat-input { display: flex; padding: 10px; border-top: 2px solid #23272a; background: #2c2f33; }
+    #chat-input input { flex: 1; padding: 10px; border-radius: 8px; border: none; outline: none; background: #40444b; color: white; }
+    #chat-input button { margin-left: 5px; border: none; padding: 10px; border-radius: 8px; background: #7289da; color: white; }
+  </style>
+</head>
+<body>
+  <!-- Login Screen -->
+  <div id="login-container">
+    <h2>Login / Register</h2>
+    <input type="text" id="username" placeholder="Username">
+    <input type="password" id="password" placeholder="Password">
+    <input type="email" id="email" placeholder="Email (for recovery)">
+    <button onclick="register()">Register</button>
+    <button onclick="login()">Login</button>
+    <button onclick="recover()">Recover Account</button>
+    <p id="login-message"></p>
+  </div>
+
+  <!-- Chat App -->
+  <div id="chat-app">
+    <div id="sidebar">
+      <h3>Channels</h3>
+      <ul id="channels">
+        <li>#general</li>
+        <li>#random</li>
+        <li>#help</li>
+      </ul>
+      <h3>Online Users</h3>
+      <ul id="user-list"></ul>
+    </div>
+    <div id="main-chat">
+      <div id="messages"></div>
+      <div id="chat-input">
+        <input type="text" id="message-input" placeholder="Type a message...">
+        <button id="send-button">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const loginContainer = document.getElementById("login-container");
+    const chatApp = document.getElementById("chat-app");
+    const userList = document.getElementById("user-list");
+    const messagesDiv = document.getElementById("messages");
+    const messageInput = document.getElementById("message-input");
+    const sendButton = document.getElementById("send-button");
+    const loginMessage = document.getElementById("login-message");
+
+    let currentUser = null;
+    let users = JSON.parse(localStorage.getItem("users")) || {};
+
+    function register() {
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value.trim();
+      const email = document.getElementById("email").value.trim();
+
+      if (!username || !password || !email) {
+        loginMessage.innerText = "All fields are required!";
+        return;
+      }
+      if (users[username]) {
+        loginMessage.innerText = "Username already taken!";
+        return;
+      }
+      users[username] = { password, email };
+      localStorage.setItem("users", JSON.stringify(users));
+      loginMessage.innerText = "Registered! Now you can log in.";
+    }
+
+    function login() {
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value.trim();
+
+      if (users[username] && users[username].password === password) {
+        currentUser = username;
+        loginContainer.style.display = "none";
+        chatApp.style.display = "flex";
+        addUserOnline(username);
+      } else {
+        loginMessage.innerText = "Invalid login!";
+      }
+    }
+
+    function recover() {
+      const email = document.getElementById("email").value.trim();
+      const user = Object.entries(users).find(([name, data]) => data.email === email);
+      if (user) {
+        loginMessage.innerText = `Account found! Username: ${user[0]}, Password: ${user[1].password}`;
+      } else {
+        loginMessage.innerText = "No account with that email.";
+      }
+    }
+
+    function addUserOnline(username) {
+      const li = document.createElement("li");
+      li.textContent = username;
+      userList.appendChild(li);
+    }
+
+    sendButton.addEventListener("click", () => {
+      const text = messageInput.value.trim();
+      if (text) {
+        const msg = document.createElement("p");
+        msg.innerHTML = `<strong>${currentUser}:</strong> ${text}`;
+        messagesDiv.appendChild(msg);
+        messageInput.value = "";
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+      }
+    });
+
+    messageInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendButton.click();
+    });
+  </script>
+</body>
+</html>
